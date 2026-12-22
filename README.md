@@ -1,1 +1,0 @@
-# sweet-life-uray-android-1
