@@ -59,9 +59,7 @@ class Booking(TimestampMixin, Base):
         ExcludeConstraint(
             ("resource_id", "="),
             (text("tstzrange(starts_at, ends_at, '[)')"), "&&"),
-            where=text(
-                "status IN ('pending', 'confirmed', 'in_progress')"
-            ),
+            where=text("status IN ('pending', 'confirmed', 'in_progress')"),
             using="gist",
             name="ex_bookings_resource_time_active",
         ),
