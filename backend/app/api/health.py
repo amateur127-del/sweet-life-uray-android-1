@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +15,6 @@ async def health() -> dict[str, str]:
 
 
 @router.get("/health/ready", summary="Database readiness")
-async def readiness(db: AsyncSession = Depends(get_db)) -> dict[str, str]:
+async def readiness(db: Annotated[AsyncSession, Depends(get_db)]) -> dict[str, str]:
     await db.execute(text("SELECT 1"))
     return {"status": "ready", "database": "ok"}
