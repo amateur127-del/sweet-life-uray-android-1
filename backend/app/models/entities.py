@@ -115,7 +115,13 @@ class PriceRule(TimestampMixin, Base):
     __tablename__ = "price_rules"
     __table_args__ = (
         CheckConstraint("amount >= 0", name="amount_nonnegative"),
-        Index("ix_price_rules_resource_period", "resource_id", "rental_type", "valid_from", "valid_until"),
+        Index(
+            "ix_price_rules_resource_period",
+            "resource_id",
+            "rental_type",
+            "valid_from",
+            "valid_until",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -134,7 +140,9 @@ class BookingAdjustment(TimestampMixin, Base):
     __table_args__ = (CheckConstraint("amount >= 0", name="amount_nonnegative"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"), nullable=False)
+    booking_id: Mapped[int] = mapped_column(
+        ForeignKey("bookings.id", ondelete="CASCADE"), nullable=False
+    )
     kind: Mapped[str] = mapped_column(String(24), nullable=False)
     title: Mapped[str] = mapped_column(String(160), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
