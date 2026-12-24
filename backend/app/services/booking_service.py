@@ -88,22 +88,29 @@ async def create_booking_hold(
 
         # Expire stale holds while holding the same resource lock used by every
         # compliant booking/closure writer. Keep status and allocation state in sync.
-        expired_ids = select(Booking.id).where(
-            Booking.resource_id == resource_id,
-            Booking.status == "pending",
-            Booking.hold_expires_at.is_not(None),
-            Booking.hold_expires_at <= current_time,
+        expired_ids = list(
+            (
+                await session.scalars(
+                    select(Booking.id).where(
+                        Booking.resource_id == resource_id,
+                        Booking.status == "pending",
+                        Booking.hold_expires_at.is_not(None),
+                        Booking.hold_expires_at <= current_time,
+                    )
+                )
+            ).all()
         )
-        await session.execute(
-            update(Booking)
-            .where(Booking.id.in_(expired_ids))
-            .values(status="expired", updated_at=current_time)
-        )
-        await session.execute(
-            update(BookingAllocation)
-            .where(BookingAllocation.booking_id.in_(expired_ids))
-            .values(is_active=False, updated_at=current_time)
-        )
+        if expired_ids:
+            await session.execute(
+                update(Booking)
+                .where(Booking.id.in_(expired_ids))
+                .values(status="expired", updated_at=current_time)
+            )
+            await session.execute(
+                update(BookingAllocation)
+                .where(BookingAllocation.booking_id.in_(expired_ids))
+                .values(is_active=False, updated_at=current_time)
+            )
 
         closure = await session.scalar(
             select(ResourceClosure.id)
