@@ -94,6 +94,43 @@ class Booking(TimestampMixin, Base):
     adjustments: Mapped[list["BookingAdjustment"]] = relationship(
         back_populates="booking", cascade="all, delete-orphan"
     )
+    allocations: Mapped[list["BookingAllocation"]] = relationship(
+        back_populates="booking", cascade="all, delete-orphan"
+    )
+
+
+class BookingAllocation(TimestampMixin, Base):
+    """A time interval during which a booking occupies one resource."""
+
+    __tablename__ = "booking_allocations"
+    __table_args__ = (
+        CheckConstraint("ends_at > starts_at", name="valid_time_range"),
+        CheckConstraint(
+            "allocation_type IN ('primary', 'gazebo', 'bath')",
+            name="valid_allocation_type",
+        ),
+        ExcludeConstraint(
+            ("resource_id", "="),
+            (text("tstzrange(starts_at, ends_at, '[)')"), "&&"),
+            where=text("is_active IS TRUE"),
+            using="gist",
+            name="ex_booking_allocations_resource_time_active",
+        ),
+        Index("ix_booking_allocations_booking", "booking_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    booking_id: Mapped[int] = mapped_column(
+        ForeignKey("bookings.id", ondelete="CASCADE"), nullable=False
+    )
+    resource_id: Mapped[int] = mapped_column(ForeignKey("resources.id"), nullable=False)
+    allocation_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"), nullable=False)
+
+    booking: Mapped[Booking] = relationship(back_populates="allocations")
+    resource: Mapped[Resource] = relationship()
 
 
 class ResourceClosure(TimestampMixin, Base):
