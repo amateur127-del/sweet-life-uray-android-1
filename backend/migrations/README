@@ -1,0 +1,7 @@
+Alembic migration scripts for the Sweet Life database.
+
+Run from the backend directory:
+
+    alembic upgrade head
+
+The initial migration enables PostgreSQL btree_gist and creates the domain schema.
