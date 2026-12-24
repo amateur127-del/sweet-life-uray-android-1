@@ -1,0 +1,35 @@
+name: Unpack prepared project archive
+on:
+  push:
+    branches:
+      - prepare/unpack-project
+    paths:
+      - .github/workflows/unpack-zip.yml
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout preparation branch
+        uses: actions/checkout@v4
+        with:
+          ref: prepare/unpack-project
+          fetch-depth: 0
+      - name: Extract archive
+        run: |
+          test -f sweet-life-uray-prepared.zip
+          unzip -o sweet-life-uray-prepared.zip -d .
+          echo "=== Extracted project files ==="
+          find . -maxdepth 4 -type f -not -path './.git/*' | sort
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted changes to commit."
+          else
+            git commit -m "Unpack prepared Sweet Life project archive"
+            git push origin HEAD:prepare/unpack-project
+          fi
