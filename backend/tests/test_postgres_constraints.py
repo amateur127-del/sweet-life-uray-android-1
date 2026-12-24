@@ -52,8 +52,8 @@ async def _assert_booking_constraints() -> None:
                 start: datetime,
                 end: datetime,
                 public_code: str,
-            ) -> None:
-                await connection.execute(
+            ) -> int:
+                return await connection.fetchval(
                     """
                     INSERT INTO bookings (
                         public_code, resource_id, client_id, status, source,
@@ -65,6 +65,7 @@ async def _assert_booking_constraints() -> None:
                         $1, $2, $3, 'confirmed', 'integration_test',
                         'test', $4, $5, 1, 0, 100, 0, 0, 100, 0
                     )
+                    RETURNING id
                     """,
                     public_code,
                     resource_id,
@@ -73,7 +74,9 @@ async def _assert_booking_constraints() -> None:
                     end,
                 )
 
-            await insert_booking(resource_ids[0], starts_at, ends_at, f"first-{suffix}")
+            first_booking_id = await insert_booking(
+                resource_ids[0], starts_at, ends_at, f"first-{suffix}"
+            )
 
             with pytest.raises(asyncpg.ExclusionViolationError):
                 async with connection.transaction():
@@ -84,7 +87,7 @@ async def _assert_booking_constraints() -> None:
                         f"overlap-{suffix}",
                     )
 
-            # Adjacent intervals are valid because the booking range is [start, end).
+            # Adjacent intervals are valid because booking ranges are [start, end).
             await insert_booking(
                 resource_ids[0],
                 ends_at,
@@ -92,12 +95,50 @@ async def _assert_booking_constraints() -> None:
                 f"adjacent-{suffix}",
             )
 
-            # The same time range on a different resource is valid.
-            await insert_booking(
+            other_booking_id = await insert_booking(
                 resource_ids[1],
                 starts_at,
                 ends_at,
                 f"other-resource-{suffix}",
+            )
+
+            async def insert_allocation(
+                booking_id: int,
+                resource_id: int,
+                start: datetime,
+                end: datetime,
+            ) -> None:
+                await connection.execute(
+                    """
+                    INSERT INTO booking_allocations (
+                        booking_id, resource_id, allocation_type, starts_at, ends_at, is_active
+                    )
+                    VALUES ($1, $2, 'primary', $3, $4, TRUE)
+                    """,
+                    booking_id,
+                    resource_id,
+                    start,
+                    end,
+                )
+
+            await insert_allocation(first_booking_id, resource_ids[0], starts_at, ends_at)
+
+            # A different booking cannot allocate an already occupied resource interval.
+            with pytest.raises(asyncpg.ExclusionViolationError):
+                async with connection.transaction():
+                    await insert_allocation(
+                        other_booking_id,
+                        resource_ids[0],
+                        starts_at + timedelta(minutes=15),
+                        ends_at + timedelta(minutes=15),
+                    )
+
+            # Adjacent resource allocations remain valid.
+            await insert_allocation(
+                other_booking_id,
+                resource_ids[0],
+                ends_at,
+                ends_at + timedelta(hours=1),
             )
     finally:
         if client_id is not None:
