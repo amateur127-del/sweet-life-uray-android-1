@@ -127,7 +127,9 @@ class BookingAllocation(TimestampMixin, Base):
     allocation_type: Mapped[str] = mapped_column(String(16), nullable=False)
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"), nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=text("true"), nullable=False
+    )
 
     booking: Mapped[Booking] = relationship(back_populates="allocations")
     resource: Mapped[Resource] = relationship()
