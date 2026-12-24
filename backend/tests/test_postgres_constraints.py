@@ -1,6 +1,6 @@
 import asyncio
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import asyncpg
@@ -44,7 +44,7 @@ async def _assert_booking_constraints() -> None:
                 f"+70000000000-{suffix}",
             )
 
-            starts_at = datetime.now(timezone.utc) + timedelta(days=30)
+            starts_at = datetime.now(UTC) + timedelta(days=30)
             ends_at = starts_at + timedelta(hours=2)
 
             async def insert_booking(
