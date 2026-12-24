@@ -102,9 +102,7 @@ async def _assert_booking_constraints() -> None:
     finally:
         if client_id is not None:
             async with connection.transaction():
-                await connection.execute(
-                    "DELETE FROM bookings WHERE client_id = $1", client_id
-                )
+                await connection.execute("DELETE FROM bookings WHERE client_id = $1", client_id)
                 await connection.execute("DELETE FROM clients WHERE id = $1", client_id)
                 await connection.execute(
                     "DELETE FROM resources WHERE id = ANY($1::int[])", resource_ids
