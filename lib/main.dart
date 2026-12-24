@@ -114,10 +114,13 @@ class HomePage extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Меню будет добавлено в следующей версии'))), icon: const Icon(Icons.menu, color: gold, size: 30)),
-                    SizedBox(width: 128, height: 128, child: Image.asset('assets/images/logo.webp', fit: BoxFit.contain)),
-                    IconButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Уведомления появятся после подключения сервера'))), icon: const Icon(Icons.notifications_none, color: gold, size: 28)),
+                     IconButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Уведомления появятся после подключения сервера'))), icon: const Icon(Icons.notifications_none, color: gold, size: 28)),
                   ],
                 ),
+              ),
+              Positioned(
+                left: 18, top: 105,
+                child: SizedBox(width: 158, height: 170, child: Image.asset('assets/images/logo.webp', fit: BoxFit.contain)),
               ),
               Positioned(
                 left: 24, right: 24, bottom: 20,
@@ -263,13 +266,53 @@ class CatalogPage extends StatelessWidget {
   const CatalogPage({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Каталог домов', style: TextStyle(fontWeight: FontWeight.bold))),
+    appBar: AppBar(title: const Text('Каталог отдыха', style: TextStyle(fontWeight: FontWeight.bold))),
     body: ListView(padding: const EdgeInsets.all(18), children: [
       HouseCard(onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HouseDetailsPage()))),
+      const SizedBox(height: 14),
+      ServiceCard(icon: Icons.deck_outlined, title: 'Беседка', subtitle: 'Отдельная аренда или дополнение к дому', price: '7 000 ₽ до 10 часов',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ServiceDetailsPage(title: 'Беседка', icon: Icons.deck_outlined, details: 'Беседку можно арендовать отдельно или добавить к бронированию дома. Стоимость — 7 000 ₽ за период до 10 часов. В стоимость входят до 10 человек, каждый дополнительный гость — 700 ₽. Время начала и окончания согласовывается с администратором с учётом доступности.')))),
+      const SizedBox(height: 14),
+      ServiceCard(icon: Icons.hot_tub_outlined, title: 'Баня', subtitle: 'Дополнение к дому или беседке', price: 'Стоимость уточняется',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ServiceDetailsPage(title: 'Баня', icon: Icons.hot_tub_outlined, details: 'Баню можно добавить только к бронированию дома или беседки — отдельно она не сдаётся. Один сеанс занимает 4 часа, оплачиваются 3 часа, четвёртый час бесплатно. Можно согласовать несколько сеансов, в том числе в разные дни. Точное время назначает администратор после согласования по телефону.')))),
       const SizedBox(height: 14),
       const Text('Мулымья, Урай', style: TextStyle(color: Colors.white70)),
     ]),
   );
+}
+
+class ServiceCard extends StatelessWidget {
+  final IconData icon; final String title; final String subtitle; final String price; final VoidCallback onTap;
+  const ServiceCard({super.key, required this.icon, required this.title, required this.subtitle, required this.price, required this.onTap});
+  @override
+  Widget build(BuildContext context) => InkWell(onTap: onTap, borderRadius: BorderRadius.circular(20), child: Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20), border: Border.all(color: gold.withOpacity(.65))),
+    child: Row(children: [
+      Container(width: 64, height: 64, decoration: BoxDecoration(color: gold.withOpacity(.12), borderRadius: BorderRadius.circular(16)), child: Icon(icon, color: gold, size: 34)),
+      const SizedBox(width: 14),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4), Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+        const SizedBox(height: 7), Text(price, style: const TextStyle(color: gold, fontWeight: FontWeight.w600)),
+      ])),
+      const Icon(Icons.arrow_forward_ios, color: gold, size: 18),
+    ]),
+  ));
+}
+
+class ServiceDetailsPage extends StatelessWidget {
+  final String title; final IconData icon; final String details;
+  const ServiceDetailsPage({super.key, required this.title, required this.icon, required this.details});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(title)), body: ListView(padding: const EdgeInsets.all(20), children: [
+    Container(height: 190, decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: gold.withOpacity(.6))), child: Icon(icon, color: gold, size: 88)),
+    const SizedBox(height: 22), Text(title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+    const SizedBox(height: 12), Text(details, style: const TextStyle(fontSize: 16, height: 1.5, color: Colors.white70)),
+    const SizedBox(height: 22),
+    GoldButton(text: 'Оставить заявку', icon: Icons.phone_in_talk, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BookingPage()))),
+    const SizedBox(height: 10), const Text('Условия и точное время подтвердит администратор.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
+  ]));
 }
 
 class HouseDetailsPage extends StatelessWidget {
